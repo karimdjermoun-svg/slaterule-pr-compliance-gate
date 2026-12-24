@@ -1,0 +1,44 @@
+name: "SlateRule PR Compliance & Badge Gate"
+description: "Post a sticky PR comment with live 6-instrument security & compliance telemetry (DMARC, EAA/WCAG, PCI SRI, SBOM, Trust, BreachRate) and a live SVG badge."
+author: "SlateRule"
+branding:
+  icon: "shield"
+  color: "blue"
+inputs:
+  domain:
+    description: "Target domain to audit (e.g. example.com)"
+    required: true
+  fail-below:
+    description: "Fail the workflow if composite score (0-950) is below this threshold (0 disables gating)"
+    required: false
+    default: "0"
+  comment-pr:
+    description: "Post or update a sticky compliance comment on Pull Requests (true/false)"
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token with pull-requests: write permission for PR comments"
+    required: false
+    default: ${{ github.token }}
+outputs:
+  composite:
+    description: "Composite SlateRule score (0-950)"
+    value: ${{ steps.run.outputs.composite }}
+  grade:
+    description: "SlateRule letter grade"
+    value: ${{ steps.run.outputs.grade }}
+  cert-id:
+    description: "Verification certificate ID"
+    value: ${{ steps.run.outputs.cert_id }}
+runs:
+  using: "composite"
+  steps:
+    - name: Run SlateRule PR Compliance Gate
+      id: run
+      shell: bash
+      env:
+        INPUT_DOMAIN: ${{ inputs.domain }}
+        INPUT_FAIL_BELOW: ${{ inputs.fail-below }}
+        INPUT_COMMENT_PR: ${{ inputs.comment-pr }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: node "${{ github.action_path }}/src/index.mjs"
